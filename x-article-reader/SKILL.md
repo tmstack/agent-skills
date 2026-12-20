@@ -21,20 +21,9 @@ The script returns JSON with article data including `title`, `contents` (array o
 
 ## Setup
 
-Before using this skill, set the Twitter API key environment variable:
+TwitterAPI.io has shut down. To read articles with Blipbird, set `X_ARTICLE_PROVIDER=blipbird` and provide `BLIPBIRD_API_KEY` in the script environment. Keep keys out of prompts. This makes one paid lookup per invocation. Without the selector the script keeps the original TwitterAPI.io endpoint and `TWITTER_API_KEY`.
 
-```bash
-export TWITTER_API_KEY=your_api_key_here
-```
-
-To make it persistent, add this to your shell profile (e.g., `~/.bashrc`, `~/.zshrc`):
-
-```bash
-echo 'export TWITTER_API_KEY=your_api_key_here' >> ~/.bashrc
-source ~/.bashrc
-```
-
-The script will fail if `TWITTER_API_KEY` is not set.
+Blipbird returns article text in `article.contents`. Its engagement counts are placeholders. Skip engagement analysis for this provider, and report a missing article instead of inferring the contents of a regular post.
 
 ## Analyzing the Article
 
@@ -105,7 +94,6 @@ Always check the `status` field in the response (`success` vs `error`).
 
 ## Notes
 
-- API key is read from `TWITTER_API_KEY` environment variable
 - Supports both `x.com` and `twitter.com` URL formats
-- Works with long-form articles and regular posts
+- Requires a post with a long-form article
 - Author verification status is included (`isVerified`, `isBlueVerified`)

@@ -17,8 +17,11 @@ import os
 import urllib.request
 import urllib.error
 
-API_URL = "https://api.twitterapi.io/twitter/article"
-API_KEY = os.environ.get("TWITTER_API_KEY")
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep the custom API key on the selected origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def extract_tweet_id(input_str):
@@ -44,12 +47,20 @@ def extract_tweet_id(input_str):
 
 def fetch_article(tweet_id):
     """Fetch article from Twitter API."""
-    if not API_KEY:
-        raise ValueError("TWITTER_API_KEY 环境变量未设置，请先设置该环境变量")
+    provider = os.getenv("X_ARTICLE_PROVIDER", "twitterapi")
+    if provider == "blipbird":
+        origin, key_name = "https://api.blipbird.com", "BLIPBIRD_API_KEY"
+    elif provider == "twitterapi":
+        origin, key_name = "https://api.twitterapi.io", "TWITTER_API_KEY"
+    else:
+        raise ValueError("X_ARTICLE_PROVIDER must be twitterapi or blipbird")
+    key = os.getenv(key_name, "").strip()
+    if not key:
+        raise ValueError(f"{key_name} 环境变量未设置，请先设置该环境变量")
 
-    url = f"{API_URL}?tweet_id={tweet_id}"
+    url = f"{origin}/twitter/article?tweet_id={tweet_id}"
     headers = {
-        'X-API-Key': API_KEY,
+        'X-API-Key': key,
         'Content-Type': 'application/json',
         'User-Agent': 'curl/7.64.1'
     }
@@ -57,12 +68,14 @@ def fetch_article(tweet_id):
     req = urllib.request.Request(url, headers=headers, method='GET')
 
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as response:
             response_text = response.read().decode('utf-8')
             # Handle empty response
             if not response_text.strip():
                 raise Exception("Empty response from API")
             data = json.loads(response_text)
+            if data.get("status") == "error":
+                raise ValueError(data.get("message") or "Article not found")
             return data
     except urllib.error.HTTPError as e:
         try:
